@@ -45,11 +45,14 @@
   const ytThumb = (id, q = "maxresdefault") => `https://i.ytimg.com/vi/${id}/${q}.jpg`;
 
   items.forEach((it) => {
+    // Each activity gets a link of its own: #a/<slug> opens it in the viewer.
+    it.slug = (it.title || `activity-${it.id + 1}`).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     if (it.type === "youtube") {
       it.videoId = youTubeId(it.url);
       if (!it.videoId) console.warn("Could not read a YouTube ID from:", it.url);
     }
   });
+  const pad2 = (n) => String(n).padStart(2, "0");
 
   /** Screenshots of an item, as [{ src, caption }]. Accepts plain strings too. */
   const shotsOf = (it) => (it.shots || []).map((s) => (typeof s === "string" ? { src: s } : s));
@@ -202,6 +205,38 @@
     }
   }
 
+  /* ---------- Index (hero) + Reflections section ---------- */
+  const heroIndex = $("#heroIndex");
+  items.forEach((it, i) =>
+    heroIndex.append(
+      el("li", {}, el("a", { href: `#a/${it.slug}` }, el("span", {}, pad2(i + 1)), it.title || ""))
+    )
+  );
+
+  const reflectionList = $("#reflectionList");
+  const withReflection = items.filter((it) => it.reflection);
+  withReflection.forEach((it) =>
+    reflectionList.append(
+      el(
+        "li",
+        { class: "reflection reveal", id: `r-${it.slug}` },
+        el("span", { class: "reflection__num" }, pad2(it.id + 1)),
+        el(
+          "div",
+          {},
+          it.category ? el("p", { class: "reflection__meta" }, it.category) : null,
+          el("h3", { class: "reflection__title" }, it.title || ""),
+          el("p", { class: "reflection__text" }, it.reflection),
+          el("a", { class: "reflection__link", href: `#a/${it.slug}` }, "View the activity →")
+        )
+      )
+    )
+  );
+  if (!withReflection.length) {
+    $("#reflections").remove();
+    $$('a[href="#reflections"]').forEach((a) => a.remove());
+  }
+
   /* ---------- Scroll reveal ---------- */
   const revealer = new IntersectionObserver(
     (entries) => {
@@ -260,6 +295,9 @@
   const lbMeta = $("#lbMeta");
   const lbLink = $("#lbLink");
   const lbPdf = $("#lbPdf");
+  const lbReflection = $("#lbReflection");
+  const lbReflectionText = $("#lbReflectionText");
+  const lbToReflections = $("#lbToReflections");
   let current = null; // item id
   let lastFocus = null;
 
@@ -316,6 +354,12 @@
     lbMeta.textContent = [it.category, it.date].filter(Boolean).join(" · ");
     lbTitle.textContent = it.title || "";
     lbDesc.textContent = it.description || "";
+    lbReflection.hidden = !it.reflection;
+    lbReflectionText.textContent = it.reflection || "";
+    lbToReflections.hidden = !it.reflection;
+    if (it.reflection) lbToReflections.href = `#r-${it.slug}`;
+    lb.scrollTop = 0;
+    setHash(`#a/${it.slug}`);
   }
 
   function openLightbox(id) {
@@ -332,7 +376,7 @@
       document.body.classList.add("is-locked");
     };
 
-    if (canTransition) {
+    if (canTransition && onScreen(card)) {
       // Morph the clicked card into the lightbox media.
       lb.classList.add("vt");
       card.style.viewTransitionName = "lb-media";
@@ -349,7 +393,19 @@
     $(".lightbox__close", lb).focus({ preventScroll: true });
   }
 
-  function closeLightbox() {
+  function onScreen(card) {
+    if (!card || card.hidden) return false;
+    const r = card.getBoundingClientRect();
+    return r.bottom > 0 && r.top < innerHeight;
+  }
+
+  /** Replace the address-bar hash without adding history entries or scrolling. */
+  function setHash(hash) {
+    if (location.hash === hash) return;
+    history.replaceState(null, "", location.pathname + location.search + hash);
+  }
+
+  function closeLightbox(animate = true) {
     if (lb.hidden) return;
     const card = cards.get(current);
     const done = () => {
@@ -359,14 +415,9 @@
       document.body.classList.remove("is-locked");
       if (lastFocus) lastFocus.focus({ preventScroll: true });
     };
+    setHash("");
 
-    const cardOnScreen = (() => {
-      if (!card || card.hidden) return false;
-      const r = card.getBoundingClientRect();
-      return r.bottom > 0 && r.top < innerHeight;
-    })();
-
-    if (canTransition && cardOnScreen) {
+    if (animate && canTransition && onScreen(card)) {
       lbMedia.style.viewTransitionName = "lb-media";
       const t = startVT(() => {
         lbMedia.style.viewTransitionName = "";
@@ -398,7 +449,29 @@
     $("#lbNext").hidden = !many;
   }
 
-  $$("[data-close]", lb).forEach((b) => b.addEventListener("click", closeLightbox));
+  $$("[data-close]", lb).forEach((b) => b.addEventListener("click", () => closeLightbox()));
+
+  // "All reflections" in the viewer: close it, then glide to that activity's reflection.
+  lbToReflections.addEventListener("click", (e) => {
+    e.preventDefault();
+    const target = $(lbToReflections.getAttribute("href"));
+    closeLightbox(false);
+    setTimeout(() => target && target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }), reduceMotion ? 0 : 360);
+  });
+
+  // Links like #a/inheritance (index, reflections, shared URLs) open that activity.
+  function openFromHash() {
+    const m = location.hash.match(/^#a\/(.+)$/);
+    if (!m) return;
+    const it = items.find((i) => i.slug === decodeURIComponent(m[1]));
+    if (!it) return;
+    if (!lb.hidden) {
+      current = it.id;
+      renderMedia(it);
+      togglePager();
+    } else openLightbox(it.id);
+  }
+  addEventListener("hashchange", openFromHash);
   $("#lbPrev").addEventListener("click", () => step(-1));
   $("#lbNext").addEventListener("click", () => step(1));
 
@@ -433,4 +506,5 @@
   if (document.readyState === "complete") requestAnimationFrame(reveal);
   else addEventListener("load", reveal);
   setTimeout(reveal, 2500); // never keep the curtain up if a slow image blocks "load"
+  if (/^#a\//.test(location.hash)) setTimeout(openFromHash, 1200); // opened from a shared link
 })();
