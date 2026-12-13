@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="view-transition" content="same-origin" />
+  <title>Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Intro curtain -->
+  <div class="curtain" aria-hidden="true"><span class="curtain__mark" data-initials></span></div>
+
+  <!-- Navigation -->
+  <header class="nav" id="nav">
+    <a href="#home" class="nav__logo" data-initials></a>
+    <nav class="nav__links" id="navLinks">
+      <a href="#home" class="is-active">Home</a>
+      <a href="#work">Activities</a>
+    </nav>
+    <button class="nav__toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
+      <span></span><span></span>
+    </button>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" id="home">
+      <div class="hero__glow" aria-hidden="true"></div>
+      <p class="eyebrow reveal" data-role></p>
+      <h1 class="hero__title" data-name></h1>
+      <p class="hero__tagline reveal" data-tagline></p>
+      <div class="hero__actions reveal">
+        <a href="#work" class="btn btn--primary">See my activities</a>
+      </div>
+      <a href="#work" class="scroll-cue" aria-label="Scroll down"><span></span></a>
+    </section>
+
+    <!-- Activities gallery -->
+    <section class="section work" id="work">
+      <div class="section__head">
+        <div>
+          <p class="eyebrow reveal">Selected work</p>
+          <h2 class="section__title reveal">Activities</h2>
+        </div>
+        <div class="filters reveal" id="filters" role="tablist" aria-label="Filter activities"></div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p class="grid__empty" id="gridEmpty" hidden>Nothing here yet.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>&copy; <span data-year></span> <span data-name-plain></span></span>
+    <a href="#home">Back to top &uarr;</a>
+  </footer>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Activity viewer" hidden>
+    <div class="lightbox__backdrop" data-close></div>
+    <button class="lightbox__btn lightbox__close" data-close aria-label="Close">&times;</button>
+    <button class="lightbox__btn lightbox__prev" id="lbPrev" aria-label="Previous">&#8592;</button>
+    <button class="lightbox__btn lightbox__next" id="lbNext" aria-label="Next">&#8594;</button>
+    <figure class="lightbox__figure">
+      <div class="lightbox__media" id="lbMedia"></div>
+      <figcaption class="lightbox__caption">
+        <div class="lightbox__meta" id="lbMeta"></div>
+        <h3 id="lbTitle"></h3>
+        <p id="lbDesc"></p>
+        <div class="lightbox__links">
+          <a id="lbLink" class="lightbox__yt" target="_blank" rel="noopener" hidden>Watch on YouTube &#8599;</a>
+          <a id="lbPdf" class="lightbox__yt" target="_blank" rel="noopener" hidden>Open PDF &#8599;</a>
+        </div>
+      </figcaption>
+    </figure>
+  </div>
+
+  <!-- Your content lives in content.js — edit that file, not this one. -->
+  <script src="content.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
